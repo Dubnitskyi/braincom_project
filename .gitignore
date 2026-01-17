@@ -1,0 +1,165 @@
+# Django
+*.log
+*.pot
+*.pyc
+__pycache__/
+db.sqlite3
+media/
+staticfiles/
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.sublime-*
+
+# Python
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+pip-log.txt
+pip-delete-this-directory.txt
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+
+# Virtual environments
+venv/
+venv*/  # усі віртуальні середовища
+
+# Selenium / Playwright
+chromedriver.exe
+geckodriver.exe
+.ms-playwright/
+playwright/.local-browsers/
+playwright/package-lock.json
+playwright/node_modules/
+
+# Результати парсингу (якщо не хочеш зберігати їх у Git)
+results/*.csv
+results/*.json
+results/*.xlsx
+results/*.pdf
+results/temp_*
+
+# Файли з даними (можна окремо додавати)
+files/*.pdf
+files/*.docx
+files/*.xlsx
+files/images/
+files/temp_*
+
+# JSON файли для аналізу (якщо не треба версіонувати)
+json/sample_*.json
+json/temp_*.json
+
+# PyCharm
+.idea/
+*.iws
+out/
+
+# VS Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# OS
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+# Temp files
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# Project specific
+instance/
+.webassets-cache
+.scrapy
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Documentation
+docs/_build/
+
+# Selenium cache
+.selenium/
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# PostgreSQL
+*.pid
+*.socket
+
+# SQLite
+*.sqlite
+*.sqlite3
+
+# Redis
+dump.rdb
+
+# Elastic Beanstalk Files
+.elasticbeanstalk/*
+!.elasticbeanstalk/*.cfg.yml
+!.elasticbeanstalk/*.global.yml
+
+
+# Coverage reports
+.coverage
+coverage.xml
+htmlcov/
+
+# Pycharm
+.idea/
+*.iml
+
+# Virtual env wrapper
+.project
+.pydevproject
