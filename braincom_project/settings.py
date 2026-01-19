@@ -50,7 +50,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-ROOT_URLCONF = 'braincom_project.urls'
+ROOT_URLCONF = 'Braincom_Project.urls'
 
 TEMPLATES = [
     {
@@ -67,7 +67,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'braincom_project.wsgi.application'
+WSGI_APPLICATION = 'Braincom_Project.wsgi.application'
 
 
 # Database
@@ -75,8 +75,12 @@ WSGI_APPLICATION = 'braincom_project.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'brain_db',
+        'USER': 'brain_user',
+        'PASSWORD': 'brain_password123',
+        'HOST': 'localhost',
+        'PORT': '5432',
     }
 }
 
