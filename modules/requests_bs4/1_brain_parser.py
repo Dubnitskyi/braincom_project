@@ -27,50 +27,73 @@ headers = {
 
 url = 'https://brain.com.ua/ukr/Mobilniy_telefon_Apple_iPhone_16_Pro_Max_256GB_Black_Titanium-p1145443.html'
 
+print("=" * 60)
+print("REQUESTS + BEAUTIFULSOUP PARSER FOR BRAIN.COM.UA")
+print("=" * 60)
+
+print("\n🌐 Fetching product page...")
 product = {}
 
 r = requests.get(url, headers=headers)
 r.encoding = 'utf-8'
 soup = BeautifulSoup(r.text, 'html.parser')
+print("✅ Page loaded successfully")
+
+print("\n📊 Parsing product data...")
 
 try:
     product['full_name'] = soup.find('h1').text.strip()
+    print(f"   • Full name: {product['full_name']}")
 except:
     product['full_name'] = None
+    print("   • Full name: Not found")
 
 try:
     product['product_code'] = soup.find('span', class_="br-pr-code-val").text.strip()
+    print(f"   • Product code: {product['product_code']}")
 except:
     product['product_code'] = None
+    print("   • Product code: Not found")
 
 try:
     product['regular_price'] = soup.select_one("div.price-wrapper > span").text.strip()
+    print(f"   • Regular price: {product['regular_price']}")
 except:
     product['regular_price'] = None
+    print("   • Regular price: Not found")
 
 try:
     product['sale_price'] = soup.select_one("div.price-wrapper > span.red-price").text.strip()
+    print(f"   • Sale price: {product['sale_price']}")
 except:
     product['sale_price'] = None
+    print("   • Sale price: Not found")
 
 try:
     full_name = product['full_name']
     match = re.search(r"\b\d+(GB|TB)\s+(.+?)\s*\(", full_name)
     product['color'] = match.group(2).strip() if match else None
+    print(f"   • Color: {product['color']}")
 except:
     product['color'] = None
+    print("   • Color: Not found")
 
 try:
     product['memory'] = soup.select_one('a[title^="Вбудована пам\'ять"]').text.strip()
+    print(f"   • Memory: {product['memory']}")
 except:
     product['memory'] = None
+    print("   • Memory: Not found")
 
 try:
     label = soup.find("span", string="Виробник")
     product['manufacturer'] = label.find_next("span").text.strip()
+    print(f"   • Manufacturer: {product['manufacturer']}")
 except:
     product['manufacturer'] = None
+    print("   • Manufacturer: Not found")
 
+print("   • Extracting images...")
 try:
     images = []
 
@@ -86,8 +109,10 @@ try:
 
     images = list(dict.fromkeys(images))
     product["images"] = images
+    print(f"   • Found {len(images)} images")
 except:
     product["images"] = []
+    print("   • Images: Not found")
 
 try:
     reviews_tag = soup.find('a', class_="scroll-to-element brackets-reviews")
@@ -95,11 +120,15 @@ try:
     if reviews_tag:
         match = re.search(r'\((\d+)\)', reviews_tag.text)
         product['reviews_count'] = int(match.group(1)) if match else 0
+        print(f"   • Reviews count: {product['reviews_count']}")
     else:
         product['reviews_count'] = 0
+        print("   • Reviews count: 0")
 except:
     product['reviews_count'] = 0
+    print("   • Reviews count: 0")
 
+print("   • Extracting characteristics...")
 try:
     characteristics = {}
 
@@ -131,49 +160,65 @@ try:
 
     product["characteristics"] = characteristics
     product["characteristics_count"] = sum(len(v) for v in characteristics.values())
+    print(f"   • Extracted {product['characteristics_count']} characteristics in {len(characteristics)} groups")
 
     json_dir = os.path.join(project_root, 'json')
     os.makedirs(json_dir, exist_ok=True)
     json_file = os.path.join(json_dir, 'characteristics_bs4_rqs.json')
     json.dump(product["characteristics"], open(json_file, "w", encoding="utf-8"),
               ensure_ascii=False, indent=2)
-    print(f"JSON saved: {json_file}")
+    print(f"✓ JSON saved: {json_file}")
 
 except Exception as e:
-    print(f"Error processing characteristics: {e}")
+    print(f"   • Error extracting characteristics: {e}")
     product["characteristics"] = {}
     product["characteristics_count"] = 0
 
 try:
     product['screen_diagonal'] = soup.select_one('a[title^="Діагональ екрану"]').text.strip()
+    print(f"   • Screen diagonal: {product['screen_diagonal']}")
 except:
     product['screen_diagonal'] = None
+    print("   • Screen diagonal: Not found")
 
 try:
     product['screen_resolution'] = soup.select_one('a[title^="Роздільна здатність екрану"]').text.strip()
+    print(f"   • Screen resolution: {product['screen_resolution']}")
 except:
     product['screen_resolution'] = None
+    print("   • Screen resolution: Not found")
 
+product['source_url'] = url
 
-print("\n" + "="*60)
+# Display results in nice format
+print("\n" + "=" * 60)
 print("PARSING RESULTS")
-print("="*60)
+print("=" * 60)
 
 for key, value in product.items():
     if key == 'images':
-        print(f"{key}  {len(value)}:")
-        for i, img in enumerate(value[:3], 1):
-            print(f"  {i}. {img}")
-        if len(value) > 3:
-            print(f"  ... and {len(value)-3} more photos")
+        print(f"\n📸 {key.upper()} ({len(value)}):")
+        if value:
+            for i, img in enumerate(value[:3], 1):
+                print(f"   {i}. {img}")
+            if len(value) > 3:
+                print(f"   ... and {len(value) - 3} more photos")
+        else:
+            print("   No images found")
     elif key == 'characteristics':
-        print(f"{key}: Saved in JSON file")
+        print(f"\n📋 {key.upper()}: Saved in JSON file ({product['characteristics_count']} characteristics)")
+        if product["characteristics"]:
+            for group_name, items in product["characteristics"].items():
+                print(f"   • {group_name}: {len(items)} items")
+    elif key == 'source_url':
+        print(f"\n🔗 {key.replace('_', ' ').upper()}:")
+        print(f"   {value}")
     else:
-        print(f"{key}: {value}")
+        print(f"\n{key.replace('_', ' ').upper()}: {value}")
 
-print("="*60)
+print("\n" + "=" * 60)
 
-
+# Save to PostgreSQL
 if product['product_code']:
     try:
         def clean_price(price_str):
@@ -190,6 +235,7 @@ if product['product_code']:
                 print(f"⚠️ Price cleaning error '{price_str}': {e}")
                 return None
 
+        print("\n💾 Saving to PostgreSQL...")
         prod, created = Product.objects.update_or_create(
             product_code=product['product_code'],
             defaults={
@@ -209,13 +255,19 @@ if product['product_code']:
         )
 
         if created:
-            print(f"✅ Product '{product['product_code']}' added to PostgreSQL")
+            print(f"\n✅ Product '{product['product_code']}' ADDED to PostgreSQL")
         else:
-            print(f"✅ Product '{product['product_code']}' updated in PostgreSQL")
+            print(f"\n✅ Product '{product['product_code']}' UPDATED in PostgreSQL")
+
+        print(f"📊 Database ID: {prod.id}")
 
     except Exception as e:
-        print(f"Error saving to PostgreSQL: {e}")
+        print(f"\n❌ Error saving to PostgreSQL: {e}")
         import traceback
         traceback.print_exc()
 else:
-    print("Failed to get product code for saving to database")
+    print("\n❌ Failed to get product code for saving to database")
+
+print("\n" + "=" * 60)
+print("🎉 PARSING COMPLETED SUCCESSFULLY!")
+print("=" * 60)

@@ -26,6 +26,25 @@ django.setup()
 
 from parser_app.models import Product
 
+def clean_price(price_str):
+    """Clean price string and convert to float"""
+    if not price_str or price_str == 'None':
+        return None
+    try:
+        price_str = str(price_str)
+        for symbol in ['₴', 'грн', 'UAH', '$', '€', ' ', ',', '\xa0']:
+            price_str = price_str.replace(symbol, '')
+        price_str = price_str.replace(',', '.')
+        cleaned = re.sub(r'[^\d\.]', '', price_str)
+        return float(cleaned) if cleaned else None
+    except Exception as e:
+        print(f"⚠️ Price cleaning error '{price_str}': {e}")
+        return None
+
+print("=" * 60)
+print("SELENIUM PARSER FOR BRAIN.COM.UA")
+print("=" * 60)
+
 # Chrome settings
 chrome_options = Options()
 chrome_options.add_argument("--start-maximized")
@@ -41,11 +60,13 @@ driver = webdriver.Chrome(service=service, options=chrome_options)
 product = {}
 
 try:
-    # Load main page
+    print("\n🌐 Opening main page...")
     driver.get("https://brain.com.ua/ukr/")
     time.sleep(5)
     wait = WebDriverWait(driver, 10)
+    print("✅ Main page loaded")
 
+    print("\n🔍 Searching for product...")
     # Search for product
     search = wait.until(
         EC.presence_of_element_located(
@@ -61,6 +82,7 @@ try:
         input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter', code: 'Enter' }));
         input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'Enter', code: 'Enter' }));
     """, search)
+    print("✅ Search query submitted")
 
     # Go to product page
     first_item = wait.until(
@@ -69,16 +91,20 @@ try:
         )
     )
     first_item.click()
+    print("✅ Navigated to product page")
 
     # Wait for product page to load
     time.sleep(3)
 
+    print("\n📊 Parsing product data...")
     # Parse data
     # 1. Full product name
     try:
         product['full_name'] = driver.find_element(By.XPATH, "//h1[contains(@class, 'desktop-only-title')]").text
+        print(f"   • Full name: {product['full_name']}")
     except:
         product['full_name'] = None
+        print("   • Full name: Not found")
 
     # 2. Product code
     try:
@@ -87,8 +113,10 @@ try:
                 (By.XPATH, "//span[@class='br-pr-code-val']")
             )
         ).get_attribute("textContent").strip()
+        print(f"   • Product code: {product['product_code']}")
     except:
         product['product_code'] = None
+        print("   • Product code: Not found")
 
     # 3. Regular price
     try:
@@ -97,8 +125,10 @@ try:
                 (By.XPATH, "//div[contains(@class,'br-pr-op')]//div[contains(@class,'price-wrapper')]/span[1]")
             )
         ).get_attribute("textContent").strip()
+        print(f"   • Regular price: {product['regular_price']}")
     except:
         product['regular_price'] = None
+        print("   • Regular price: Not found")
 
     # 4. Sale price
     try:
@@ -107,8 +137,10 @@ try:
                 (By.XPATH, "//div[contains(@class,'br-pr-np')]//span[contains(@class,'red-price')]")
             )
         ).get_attribute("textContent").strip()
+        print(f"   • Sale price: {product['sale_price']}")
     except:
         product['sale_price'] = None
+        print("   • Sale price: Not found")
 
     # 5. Color
     try:
@@ -117,8 +149,10 @@ try:
                 (By.XPATH, "//span[normalize-space(.)='Колір']/following-sibling::span/a[normalize-space()]")
             )
         ).get_attribute("textContent").strip()
+        print(f"   • Color: {product['color']}")
     except:
         product['color'] = None
+        print("   • Color: Not found")
 
     # 6. Memory
     try:
@@ -127,8 +161,10 @@ try:
                 (By.XPATH, "//span[contains(normalize-space(.),'Вбудована пам')]/following-sibling::span/a")
             )
         ).get_attribute("textContent").strip()
+        print(f"   • Memory: {product['memory']}")
     except:
         product['memory'] = None
+        print("   • Memory: Not found")
 
     # 7. Manufacturer
     try:
@@ -137,10 +173,13 @@ try:
                 (By.XPATH, "//span[contains(normalize-space(.),'Виробник')]/following-sibling::span")
             )
         ).get_attribute("textContent").strip()
+        print(f"   • Manufacturer: {product['manufacturer']}")
     except:
         product['manufacturer'] = None
+        print("   • Manufacturer: Not found")
 
     # 8. Images
+    print("   • Extracting images...")
     try:
         images = []
         imgs = driver.find_elements(By.XPATH, "//img[contains(@src,'/static/images/prod_img/')]")
@@ -151,8 +190,10 @@ try:
                 images.append(src)
 
         product['images'] = list(dict.fromkeys(images))
+        print(f"   • Found {len(images)} images")
     except:
         product['images'] = []
+        print("   • Images: Not found")
 
     # 9. Reviews count
     try:
@@ -164,8 +205,10 @@ try:
         reviews_text = reviews_tag.get_attribute("textContent").strip()
         match = re.search(r'\((\d+)\)', reviews_text)
         product['reviews_count'] = int(match.group(1)) if match else 0
+        print(f"   • Reviews count: {product['reviews_count']}")
     except:
         product['reviews_count'] = 0
+        print("   • Reviews count: 0")
 
     # 10. Screen diagonal
     try:
@@ -174,8 +217,10 @@ try:
                 (By.XPATH, "//span[contains(normalize-space(.),'Діагональ екрану')]/following-sibling::span/a")
             )
         ).get_attribute("textContent").strip()
+        print(f"   • Screen diagonal: {product['screen_diagonal']}")
     except:
         product['screen_diagonal'] = None
+        print("   • Screen diagonal: Not found")
 
     # 11. Screen resolution
     try:
@@ -184,10 +229,13 @@ try:
                 (By.XPATH, "//span[contains(normalize-space(.),'Роздільна здатність екрану')]/following-sibling::span/a")
             )
         ).get_attribute("textContent").strip()
+        print(f"   • Screen resolution: {product['screen_resolution']}")
     except:
         product['screen_resolution'] = None
+        print("   • Screen resolution: Not found")
 
     # 12. Characteristics
+    print("   • Extracting characteristics...")
     try:
         # Click "All characteristics" button
         show_all_button = driver.find_element(
@@ -198,6 +246,7 @@ try:
         time.sleep(1)
         driver.execute_script("arguments[0].click();", show_all_button)
         time.sleep(2)  # Wait for all characteristics to load
+        print("   • Clicked 'All characteristics' button")
 
         characteristics = {}
         chr_wrap = driver.find_element(By.CSS_SELECTOR, "div.br-pr-chr")
@@ -228,6 +277,7 @@ try:
 
         product['characteristics'] = characteristics
         product['characteristics_count'] = sum(len(v) for v in characteristics.values())
+        print(f"   • Extracted {product['characteristics_count']} characteristics in {len(characteristics)} groups")
 
         # Save characteristics to JSON
         json_dir = os.path.join(project_root, 'json')
@@ -240,49 +290,46 @@ try:
         print(f"✓ JSON saved: {json_file}")
 
     except Exception as e:
-        print(f"Error processing characteristics: {e}")
+        print(f"   • Error extracting characteristics: {e}")
         product['characteristics'] = {}
         product['characteristics_count'] = 0
 
     # Product page URL
     product['source_url'] = driver.current_url
+    print(f"   • Source URL: {product['source_url']}")
 
-    # Display results
-    print("\n" + "="*60)
+    # Display results in nice format
+    print("\n" + "=" * 60)
     print("PARSING RESULTS")
-    print("="*60)
+    print("=" * 60)
 
     for key, value in product.items():
         if key == 'images':
-            print(f"{key}  {len(value)}:")
-            for i, img in enumerate(value[:3], 1):
-                print(f"  {i}. {img}")
-            if len(value) > 3:
-                print(f"  ... and {len(value)-3} more photos")
+            print(f"\n📸 {key.upper()} ({len(value)}):")
+            if value:
+                for i, img in enumerate(value[:3], 1):
+                    print(f"   {i}. {img}")
+                if len(value) > 3:
+                    print(f"   ... and {len(value) - 3} more photos")
+            else:
+                print("   No images found")
         elif key == 'characteristics':
-            print(f"{key}: Saved in JSON file ({product['characteristics_count']} characteristics)")
+            print(f"\n📋 {key.upper()}: Saved in JSON file ({product['characteristics_count']} characteristics)")
+            if product["characteristics"]:
+                for group_name, items in product["characteristics"].items():
+                    print(f"   • {group_name}: {len(items)} items")
+        elif key == 'source_url':
+            print(f"\n🔗 {key.replace('_', ' ').upper()}:")
+            print(f"   {value}")
         else:
-            print(f"{key}: {value}")
+            print(f"\n{key.replace('_', ' ').upper()}: {value}")
 
-    print("="*60)
+    print("\n" + "=" * 60)
 
     # Save to PostgreSQL
     if product['product_code']:
         try:
-            def clean_price(price_str):
-                if not price_str or price_str == 'None':
-                    return None
-                try:
-                    price_str = str(price_str)
-                    for symbol in ['₴', 'грн', 'UAH', '$', '€', ' ', ',', '\xa0']:
-                        price_str = price_str.replace(symbol, '')
-                    price_str = price_str.replace(',', '.')
-                    cleaned = re.sub(r'[^\d\.]', '', price_str)
-                    return float(cleaned) if cleaned else None
-                except Exception as e:
-                    print(f"⚠️ Price cleaning error '{price_str}': {e}")
-                    return None
-
+            print("\n💾 Saving to PostgreSQL...")
             prod, created = Product.objects.update_or_create(
                 product_code=product['product_code'],
                 defaults={
@@ -302,19 +349,21 @@ try:
             )
 
             if created:
-                print(f"✅ Product '{product['product_code']}' added to PostgreSQL")
+                print(f"\n✅ Product '{product['product_code']}' ADDED to PostgreSQL")
             else:
-                print(f"✅ Product '{product['product_code']}' updated in PostgreSQL")
+                print(f"\n✅ Product '{product['product_code']}' UPDATED in PostgreSQL")
+
+            print(f"📊 Database ID: {prod.id}")
 
         except Exception as e:
-            print(f"Error saving to PostgreSQL: {e}")
+            print(f"\n❌ Error saving to PostgreSQL: {e}")
             import traceback
             traceback.print_exc()
     else:
-        print("Failed to get product code for saving to database")
+        print("\n❌ Failed to get product code for saving to database")
 
 except Exception as e:
-    print(f"General parsing error: {e}")
+    print(f"\n❌ General parsing error: {e}")
     import traceback
     traceback.print_exc()
 
@@ -322,4 +371,6 @@ finally:
     # Close browser
     time.sleep(2)
     driver.quit()
-    print("\nBrowser closed")
+    print("\n" + "=" * 60)
+    print("🎉 PARSING COMPLETED SUCCESSFULLY!")
+    print("=" * 60)
