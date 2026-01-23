@@ -3,10 +3,22 @@ Product parser from Brain.com.ua using Requests and BeautifulSoup4.
 Parses iPhone 16 Pro Max from the product page.
 """
 import json
-
+import sys
+import os
 import requests
 from bs4 import BeautifulSoup
 import re
+
+current_dir = os.path.dirname(os.path.abspath(__file__))
+project_root = os.path.dirname(os.path.dirname(current_dir))
+sys.path.insert(0, project_root)
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'braincom_project.settings')
+
+import django
+django.setup()
+
+from parser_app.models import Product
 
 headers = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -75,7 +87,7 @@ try:
     images = list(dict.fromkeys(images))
     product["images"] = images
 except:
-    product["images"] = None
+    product["images"] = []
 
 try:
     reviews_tag = soup.find('a', class_="scroll-to-element brackets-reviews")
@@ -86,7 +98,7 @@ try:
     else:
         product['reviews_count'] = 0
 except:
-    product['reviews_count'] = None
+    product['reviews_count'] = 0
 
 try:
     characteristics = {}
@@ -119,9 +131,16 @@ try:
 
     product["characteristics"] = characteristics
     product["characteristics_count"] = sum(len(v) for v in characteristics.values())
-    json.dump(product["characteristics"], open(r"C:\Users\admin\Documents\Project\Braincom_Project\json\characteristics.json", "w", encoding="utf-8"), ensure_ascii=False,
-              indent=2)
-except:
+
+    json_dir = os.path.join(project_root, 'json')
+    os.makedirs(json_dir, exist_ok=True)
+    json_file = os.path.join(json_dir, 'characteristics_bs4_rqs.json')
+    json.dump(product["characteristics"], open(json_file, "w", encoding="utf-8"),
+              ensure_ascii=False, indent=2)
+    print(f"JSON saved: {json_file}")
+
+except Exception as e:
+    print(f"Error processing characteristics: {e}")
     product["characteristics"] = {}
     product["characteristics_count"] = 0
 
@@ -134,3 +153,69 @@ try:
     product['screen_resolution'] = soup.select_one('a[title^="Роздільна здатність екрану"]').text.strip()
 except:
     product['screen_resolution'] = None
+
+
+print("\n" + "="*60)
+print("PARSING RESULTS")
+print("="*60)
+
+for key, value in product.items():
+    if key == 'images':
+        print(f"{key}  {len(value)}:")
+        for i, img in enumerate(value[:3], 1):
+            print(f"  {i}. {img}")
+        if len(value) > 3:
+            print(f"  ... and {len(value)-3} more photos")
+    elif key == 'characteristics':
+        print(f"{key}: Saved in JSON file")
+    else:
+        print(f"{key}: {value}")
+
+print("="*60)
+
+
+if product['product_code']:
+    try:
+        def clean_price(price_str):
+            if not price_str or price_str == 'None':
+                return None
+            try:
+                price_str = str(price_str)
+                for symbol in ['₴', 'грн', 'UAH', '$', '€', ' ', ',', '\xa0']:
+                    price_str = price_str.replace(symbol, '')
+                price_str = price_str.replace(',', '.')
+                cleaned = re.sub(r'[^\d\.]', '', price_str)
+                return float(cleaned) if cleaned else None
+            except Exception as e:
+                print(f"⚠️ Price cleaning error '{price_str}': {e}")
+                return None
+
+        prod, created = Product.objects.update_or_create(
+            product_code=product['product_code'],
+            defaults={
+                'full_name': product['full_name'],
+                'color': product['color'],
+                'memory': product['memory'],
+                'manufacturer': product['manufacturer'],
+                'regular_price': clean_price(product['regular_price']),
+                'sale_price': clean_price(product['sale_price']),
+                'images_urls': json.dumps(product['images'], ensure_ascii=False) if product['images'] else '[]',
+                'reviews_count': product['reviews_count'],
+                'screen_diagonal': product['screen_diagonal'],
+                'screen_resolution': product['screen_resolution'],
+                'characteristics': json.dumps(product['characteristics'], ensure_ascii=False),
+                'source_url': url,
+            }
+        )
+
+        if created:
+            print(f"✅ Product '{product['product_code']}' added to PostgreSQL")
+        else:
+            print(f"✅ Product '{product['product_code']}' updated in PostgreSQL")
+
+    except Exception as e:
+        print(f"Error saving to PostgreSQL: {e}")
+        import traceback
+        traceback.print_exc()
+else:
+    print("Failed to get product code for saving to database")
